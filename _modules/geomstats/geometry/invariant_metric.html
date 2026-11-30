@@ -50,7 +50,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
-    <meta name="docbuild:last-update" content="Nov 30, 2026, 9:24:56 PM"/>
+    <meta name="docbuild:last-update" content="Nov 30, 2026, 10:44:00 PM"/>
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -1767,11 +1767,39 @@
                     <span class="s2">"Either an end_point or a tangent_vec_b must be given to define the"</span>
                     <span class="s2">" geodesic along which to transport."</span>
                 <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_space</span><span class="o">.</span><span class="n">point_ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parallel_transport_vector</span><span class="p">(</span><span class="n">tangent_vec</span><span class="p">,</span> <span class="n">base_point</span><span class="p">,</span> <span class="n">direction</span><span class="p">)</span>
+
         <span class="n">midpoint</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">direction</span><span class="p">,</span> <span class="n">base_point</span><span class="p">)</span>
         <span class="n">transposed</span> <span class="o">=</span> <span class="n">gs</span><span class="o">.</span><span class="n">matrix_transpose</span><span class="p">(</span><span class="n">tangent_vec</span><span class="p">)</span>
         <span class="n">transported_vec</span> <span class="o">=</span> <span class="n">MatrixOperations</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="n">midpoint</span><span class="p">,</span> <span class="n">transposed</span><span class="p">,</span> <span class="n">midpoint</span><span class="p">)</span>
         <span class="k">return</span> <span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">transported_vec</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_parallel_transport_vector</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tangent_vec</span><span class="p">,</span> <span class="n">base_point</span><span class="p">,</span> <span class="n">direction</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Parallel transport for groups parameterized by rotation vectors.</span>
+
+<span class="sd">        Writing :math:`u = x X` and :math:`w = x \xi` with :math:`X, \xi` in the</span>
+<span class="sd">        Lie algebra, the transport of :math:`u` along :math:`t \mapsto x\exp(t\xi)`</span>
+<span class="sd">        is :math:`y \, \mathrm{Ad}_{\exp(-\xi / 2)} X` with :math:`y = x\exp(\xi)`.</span>
+<span class="sd">        This is the matrix formula :math:`-m u^T m`, with midpoint</span>
+<span class="sd">        :math:`m = x \exp(\xi / 2)`, written with left translations.</span>
+<span class="sd">        """</span>
+        <span class="n">end_point</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">direction</span><span class="p">,</span> <span class="n">base_point</span><span class="p">)</span>
+        <span class="n">to_identity</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_space</span><span class="o">.</span><span class="n">tangent_translation_map</span><span class="p">(</span>
+            <span class="n">base_point</span><span class="p">,</span> <span class="n">left</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">inverse</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+        <span class="n">from_identity</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_space</span><span class="o">.</span><span class="n">tangent_translation_map</span><span class="p">(</span>
+            <span class="n">end_point</span><span class="p">,</span> <span class="n">left</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">inverse</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+        <span class="n">vec_at_identity</span> <span class="o">=</span> <span class="n">to_identity</span><span class="p">(</span><span class="n">tangent_vec</span><span class="p">)</span>
+        <span class="n">direction_at_identity</span> <span class="o">=</span> <span class="n">to_identity</span><span class="p">(</span><span class="n">direction</span><span class="p">)</span>
+        <span class="c1"># Ad_R acts on rotation vectors (Lie algebra coordinates) as R v</span>
+        <span class="n">adjoint</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_space</span><span class="o">.</span><span class="n">matrix_from_rotation_vector</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">direction_at_identity</span><span class="p">)</span>
+        <span class="n">transported_at_identity</span> <span class="o">=</span> <span class="n">gs</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span>
+            <span class="s2">"...ij,...j-&gt;...i"</span><span class="p">,</span> <span class="n">adjoint</span><span class="p">,</span> <span class="n">vec_at_identity</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">from_identity</span><span class="p">(</span><span class="n">transported_at_identity</span><span class="p">)</span>
 
 <div class="viewcode-block" id="BiInvariantMetric.injectivity_radius">
 <a class="viewcode-back" href="../../../api/geomstats.geometry.html#geomstats.geometry.invariant_metric.BiInvariantMetric.injectivity_radius">[docs]</a>
